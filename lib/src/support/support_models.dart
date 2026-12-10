@@ -181,10 +181,14 @@ class SupportPage {
   final int unreadCount;
   final bool blocked;
 
+  /// The team (or its assistant) is writing an answer right now.
+  final bool typing;
+
   const SupportPage({
     required this.hasConversation,
     required this.messages,
     required this.unreadCount,
     required this.blocked,
+    this.typing = false,
   });
 }

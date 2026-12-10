@@ -48,6 +48,11 @@ class _SupportChatScreenState extends State<SupportChatScreen> with WidgetsBindi
   final List<_PickedPhoto> _picked = [];
 
   Timer? _poll;
+  // An answer is being written: three dots are shown and new messages are
+  // looked for more often. Given up after a while in case no answer comes.
+  bool _typing = false;
+  Timer? _typingPoll;
+  Timer? _typingGiveUp;
   bool _loading = true;
   bool _loadFailed = false;
   bool _fetching = false;
@@ -75,6 +80,8 @@ class _SupportChatScreenState extends State<SupportChatScreen> with WidgetsBindi
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _typingPoll?.cancel();
+    _typingGiveUp?.cancel();
     _poll?.cancel();
     _input.dispose();
     _scroll.dispose();
@@ -96,6 +103,17 @@ class _SupportChatScreenState extends State<SupportChatScreen> with WidgetsBindi
     _poll = Timer.periodic(const Duration(seconds: 4), (_) => _fetch());
   }
 
+  void _setTyping(bool typing) {
+    if (typing == _typing) return;
+    _typingPoll?.cancel();
+    _typingGiveUp?.cancel();
+    if (typing) {
+      _typingPoll = Timer.periodic(const Duration(milliseconds: 1500), (_) => _fetch());
+      _typingGiveUp = Timer(const Duration(seconds: 75), () => _setTyping(false));
+    }
+    if (mounted) setState(() => _typing = typing);
+  }
+
   void _saveDraft() {
     SharedPreferences.getInstance().then((prefs) => prefs.setString(_draftKey, _input.text));
     setState(() {});
@@ -110,6 +128,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> with WidgetsBindi
       final page = await _api.messages(after: initial || _maxSeq == 0 ? null : _maxSeq);
       if (!mounted) return;
       final hadNew = _merge(page.messages);
+      _setTyping(page.typing);
       setState(() {
         _loading = false;
         _loadFailed = false;
@@ -154,11 +173,23 @@ class _SupportChatScreenState extends State<SupportChatScreen> with WidgetsBindi
     return added;
   }
 
-  Future<void> _pickPhotos() async {
+  /// Photos from the library, or with [camera] one taken right now.
+  Future<void> _pickPhotos({bool camera = false}) async {
     if (_picking || _picked.length >= _maxPhotos) return;
     setState(() => _picking = true);
     try {
-      final files = await _picker.pickMultiImage(maxWidth: 1600, maxHeight: 1600, imageQuality: 75);
+      final List<XFile> files;
+      if (camera) {
+        final shot = await _picker.pickImage(
+          source: ImageSource.camera,
+          maxWidth: 1600,
+          maxHeight: 1600,
+          imageQuality: 75,
+        );
+        files = [if (shot != null) shot];
+      } else {
+        files = await _picker.pickMultiImage(maxWidth: 1600, maxHeight: 1600, imageQuality: 75);
+      }
       for (final file in files.take(_maxPhotos - _picked.length)) {
         final bytes = await file.readAsBytes();
         // Anything the picker could not shrink enough is skipped rather than failing the whole send later.
@@ -223,10 +254,11 @@ class _SupportChatScreenState extends State<SupportChatScreen> with WidgetsBindi
       for (final photo in _pendingPhotos[message.id] ?? const <_PickedPhoto>[]) {
         ids.add(await _api.upload(photo.bytes, width: photo.width, height: photo.height));
       }
-      final stored = await _api.sendMessage(clientId: message.id, text: message.text, attachmentIds: ids);
+      final sent = await _api.sendMessage(clientId: message.id, text: message.text, attachmentIds: ids);
       if (!mounted) return;
       PickAFeatureSupport.noteConversation();
-      setState(() => _merge([stored]));
+      setState(() => _merge([sent.message]));
+      _setTyping(sent.typing);
     } on ApiException catch (e) {
       if (!mounted) return;
       if (e.statusCode == 403) setState(() => _blocked = true);
@@ -341,9 +373,11 @@ class _SupportChatScreenState extends State<SupportChatScreen> with WidgetsBindi
                             reverse: true,
                             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                             padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-                            itemCount: all.length,
+                            itemCount: all.length + (_typing ? 1 : 0),
                             itemBuilder: (context, i) {
-                              final index = all.length - 1 - i;
+                              // The list is reversed: the dots sit below the newest message.
+                              if (_typing && i == 0) return _typingBubble(dark);
+                              final index = all.length - 1 - (_typing ? i - 1 : i);
                               final message = all[index];
                               final previous = index > 0 ? all[index - 1] : null;
                               final lastSent = index == _messages.length - 1 && message.fromUser && _pending.isEmpty;
@@ -355,6 +389,27 @@ class _SupportChatScreenState extends State<SupportChatScreen> with WidgetsBindi
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _typingBubble(bool dark) {
+    final radius = Radius.circular(_c.borderRadius.clamp(8, 22).toDouble() + 2);
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Container(
+        margin: const EdgeInsets.only(top: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: _c.textColor.withValues(alpha: dark ? 0.14 : 0.07),
+          borderRadius: BorderRadius.only(
+            topLeft: radius,
+            topRight: radius,
+            bottomLeft: const Radius.circular(4),
+            bottomRight: radius,
+          ),
+        ),
+        child: _TypingDots(color: _c.textColor.withValues(alpha: 0.55)),
       ),
     );
   }
@@ -606,7 +661,14 @@ class _SupportChatScreenState extends State<SupportChatScreen> with WidgetsBindi
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
+              if (PickAFeatureSupport.cameraEnabled)
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _picking || _picked.length >= _maxPhotos ? null : () => _pickPhotos(camera: true),
+                  icon: Icon(Icons.photo_camera_outlined, color: _c.textColor.withValues(alpha: 0.6)),
+                ),
               IconButton(
+                visualDensity: PickAFeatureSupport.cameraEnabled ? VisualDensity.compact : null,
                 onPressed: _picked.length >= _maxPhotos ? null : _pickPhotos,
                 icon: _picking
                     ? SizedBox(
@@ -663,6 +725,55 @@ class _SupportChatScreenState extends State<SupportChatScreen> with WidgetsBindi
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Three dots that rise and fall one after another.
+class _TypingDots extends StatefulWidget {
+  final Color color;
+  const _TypingDots({required this.color});
+
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: List.generate(3, (i) {
+          // Each dot runs the same short rise, a fifth of the cycle after the one before.
+          final t = (_controller.value - i * 0.2) % 1.0;
+          final lift = t < 0.4 ? Curves.easeInOut.transform(t < 0.2 ? t / 0.2 : (0.4 - t) / 0.2) : 0.0;
+          return Padding(
+            padding: EdgeInsets.only(right: i == 2 ? 0 : 5),
+            child: Transform.translate(
+              offset: Offset(0, -4 * lift),
+              child: Opacity(
+                opacity: 0.45 + 0.55 * lift,
+                child: Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
+                ),
+              ),
+            ),
+          );
+        }),
       ),
     );
   }

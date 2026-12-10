@@ -57,6 +57,12 @@ class PickAFeatureSupport {
   /// there again when the paywall closes.
   static Future<void> Function(BuildContext context, String paywallId)? onPaywall;
 
+  /// Shows a camera button next to the photo button in the chat, so a photo
+  /// can be taken without leaving it. Off by default because the app must
+  /// declare camera use first: on iOS, `NSCameraUsageDescription` in
+  /// Info.plist (without it iOS closes the app when the camera opens).
+  static bool cameraEnabled = false;
+
   /// Called when the user taps a review card. Show your rating prompt here
   /// (for example with the in_app_review package). When null, the card opens
   /// the app's store page instead.

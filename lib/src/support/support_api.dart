@@ -20,7 +20,7 @@ class SupportApi {
   final http.Client _client;
 
   // Keep in sync with pubspec.yaml.
-  static const sdkVersion = '1.2.0';
+  static const sdkVersion = '1.2.1';
 
   /// Tests replace the network with this.
   @visibleForTesting
@@ -95,10 +95,13 @@ class SupportApi {
           .toList(),
       unreadCount: (json['unreadCount'] as num?)?.toInt() ?? 0,
       blocked: json['blocked'] == true,
+      typing: json['typing'] == true,
     );
   }
 
-  Future<SupportMessage> sendMessage({
+  /// Stores the message. `typing` is true when an answer is already being
+  /// written, so the chat can show it at once.
+  Future<({SupportMessage message, bool typing})> sendMessage({
     required String clientId,
     required String text,
     List<String> attachmentIds = const [],
@@ -108,7 +111,10 @@ class SupportApi {
       'text': text,
       'attachmentIds': attachmentIds,
     });
-    return SupportMessage.fromJson(json['message'] as Map<String, dynamic>);
+    return (
+      message: SupportMessage.fromJson(json['message'] as Map<String, dynamic>),
+      typing: json['typing'] == true,
+    );
   }
 
   Future<String> upload(Uint8List bytes, {required int width, required int height}) async {

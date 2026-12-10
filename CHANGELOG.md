@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1
+
+- Support chat shows three animated dots while an answer is being written, and picks the answer up faster.
+- Support chat can take a photo with the camera: set `PickAFeatureSupport.cameraEnabled = true` (iOS needs `NSCameraUsageDescription` in Info.plist).
+
 ## 1.2.0
 
 - New: in-app support chat. `PickAFeatureSupport.configure()` once at startup, `PickAFeatureSupport.openChat(context)` from your own button, `PickAFeatureSupport.unreadCount` for a badge.

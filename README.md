@@ -133,6 +133,8 @@ PickAFeatureSupport.logout();
 
 The photo button uses `image_picker`: on iOS add `NSPhotoLibraryUsageDescription` to `Info.plist`.
 
+To let people take a photo without leaving the chat, set `PickAFeatureSupport.cameraEnabled = true;` after `configure`. It adds a camera button, and needs `NSCameraUsageDescription` in `Info.plist` on iOS.
+
 The chat's own texts follow the app's language (33 languages built in, English otherwise). Override them with `SupportStrings`; colors come from the same `PickAFeatureConfig` as the board:
 
 ```dart
