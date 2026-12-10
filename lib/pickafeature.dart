@@ -9,6 +9,9 @@ export 'src/models/user.dart';
 export 'src/models/feature_request.dart';
 export 'src/models/comment.dart';
 export 'src/services/user_manager.dart';
+export 'src/support/pickafeature_support.dart';
+export 'src/support/support_models.dart' show SupportPaywall, SupportStrings;
+export 'src/support/support_chat_screen.dart';
 
 import 'package:pickafeature/src/models/feature_request.dart';
 import 'src/pickafeature_config.dart';

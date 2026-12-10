@@ -90,6 +90,59 @@ await PickAFeature.updateUser(
 await PickAFeature.clearUserData();
 ```
 
+## Support chat
+
+A chat between one user and your team, inside your app. Replies are written in the dashboard (Support) or in Telegram.
+
+```dart
+// Once at startup
+await PickAFeatureSupport.configure(apiKey: 'wk_...', appVersion: '1.4.0');
+
+// From your own button
+PickAFeatureSupport.openChat(context);
+
+// Badge on that button
+ValueListenableBuilder<int>(
+  valueListenable: PickAFeatureSupport.unreadCount,
+  builder: (context, unread, _) => Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: icon),
+);
+```
+
+Everything below is optional.
+
+```dart
+// Who is writing (shown to your team)
+PickAFeatureSupport.identify(userId: user.id, email: user.email);
+PickAFeatureSupport.setMetadata({'plan': 'free'});
+
+// Offer cards: tell the SDK which paywalls this user can open and how
+PickAFeatureSupport.paywalls = const [SupportPaywall(id: 'discount', title: 'Annual, 50% off')];
+PickAFeatureSupport.onPaywall = (context, paywallId) => showMyPaywall(context, paywallId);
+
+// Review cards: without this, the card opens your store page
+PickAFeatureSupport.onReview = () => InAppReview.instance.requestReview();
+
+// Push for replies (Firebase Cloud Messaging; add the service account key in the dashboard)
+PickAFeatureSupport.setPushToken(await FirebaseMessaging.instance.getToken());
+FirebaseMessaging.onMessage.listen((m) => PickAFeatureSupport.handlePush(m.data));
+FirebaseMessaging.onMessageOpenedApp.listen((m) => PickAFeatureSupport.handlePush(m.data, context: navigatorContext));
+
+// On sign-out, start a fresh conversation for the next person on this device
+PickAFeatureSupport.logout();
+```
+
+The photo button uses `image_picker`: on iOS add `NSPhotoLibraryUsageDescription` to `Info.plist`.
+
+The chat's own texts follow the app's language (33 languages built in, English otherwise). Override them with `SupportStrings`; colors come from the same `PickAFeatureConfig` as the board:
+
+```dart
+PickAFeatureSupport.openChat(
+  context,
+  config: PickAFeatureConfig(apiKey: 'wk_...', primaryColor: Colors.indigo),
+  strings: const SupportStrings(title: 'Help'),
+);
+```
+
 ## Theming
 
 ```dart

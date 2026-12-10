@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+
+- New: in-app support chat. `PickAFeatureSupport.configure()` once at startup, `PickAFeatureSupport.openChat(context)` from your own button, `PickAFeatureSupport.unreadCount` for a badge.
+- Users can send text and photos; your team answers from the dashboard or from Telegram.
+- Your team can send cards: an offer that opens your own paywall (`paywalls` + `onPaywall`), a review request (`onReview`) and a link.
+- Optional push for replies: `setPushToken()` with the device's FCM token and `handlePush()` for received and tapped notifications.
+- The chat's texts follow the app's language: 33 languages built in, `SupportStrings` to override.
+- New dependencies: `image_picker`, `url_launcher`.
+
 ## 1.1.2
 
 - Fix: empty-state text on the list screen ran edge to edge; it now has horizontal padding.
