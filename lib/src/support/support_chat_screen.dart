@@ -471,7 +471,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> with WidgetsBindi
     final mine = message.fromUser;
     final bubbleColor = mine ? _c.primaryColor : _c.textColor.withValues(alpha: dark ? 0.14 : 0.07);
     final onBubble = mine
-        ? (ThemeData.estimateBrightnessForColor(_c.primaryColor) == Brightness.dark ? Colors.white : Colors.black)
+        ? _onPrimary
         : _c.textColor;
     final radius = Radius.circular(_c.borderRadius.clamp(8, 22).toDouble() + 2);
     final grouped = previous != null &&
@@ -576,6 +576,12 @@ class _SupportChatScreenState extends State<SupportChatScreen> with WidgetsBindi
     );
   }
 
+  /// Text and icons on the primary color: the app's choice, or white or black
+  /// by contrast.
+  Color get _onPrimary =>
+      _c.onPrimaryColor ??
+      (ThemeData.estimateBrightnessForColor(_c.primaryColor) == Brightness.dark ? Colors.white : Colors.black);
+
   Widget _cardButton(SupportMessage message) {
     final String fallback;
     var available = true;
@@ -591,8 +597,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> with WidgetsBindi
         available = message.url != null;
     }
     final label = available ? (message.buttonLabel ?? fallback) : _s.offerUnavailable;
-    final onPrimary =
-        ThemeData.estimateBrightnessForColor(_c.primaryColor) == Brightness.dark ? Colors.white : Colors.black;
+    final onPrimary = _onPrimary;
     return SizedBox(
       width: double.infinity,
       child: FilledButton(
@@ -605,7 +610,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> with WidgetsBindi
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(_c.borderRadius.clamp(8, 16).toDouble())),
         ),
-        child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+        child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600).merge(_c.buttonTextStyle)),
       ),
     );
   }
@@ -692,6 +697,11 @@ class _SupportChatScreenState extends State<SupportChatScreen> with WidgetsBindi
                     decoration: InputDecoration(
                       hintText: _s.messageHint,
                       hintStyle: TextStyle(color: _c.textColor.withValues(alpha: 0.4)),
+                      // The pill around the field is the background. Without
+                      // this, an app theme with `filled: true` paints its own
+                      // box inside it (Psalmo dark mode: dark text on a dark
+                      // box, unreadable).
+                      filled: false,
                       border: InputBorder.none,
                       isDense: true,
                       contentPadding: const EdgeInsets.symmetric(vertical: 11),
@@ -715,9 +725,7 @@ class _SupportChatScreenState extends State<SupportChatScreen> with WidgetsBindi
                     Icons.arrow_upward_rounded,
                     size: 22,
                     color: _canSend
-                        ? (ThemeData.estimateBrightnessForColor(_c.primaryColor) == Brightness.dark
-                            ? Colors.white
-                            : Colors.black)
+                        ? _onPrimary
                         : _c.textColor.withValues(alpha: 0.35),
                   ),
                 ),

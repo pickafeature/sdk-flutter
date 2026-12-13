@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.2
+
+- Support chat: the message field no longer picks up a filled background from the app's theme (an app with `inputDecorationTheme(filled: true)` got a box inside the field; in dark mode its text could not be read).
+- New `PickAFeatureConfig.onPrimaryColor`: the text and icon color on the primary color (offer and link buttons, the user's own bubbles, the send button). Left null, the SDK picks white or black by contrast as before.
+- New `PickAFeatureConfig.buttonTextStyle`: merged over the support chat's button labels (default 15pt semi-bold).
+
 ## 1.2.1
 
 - Support chat shows three animated dots while an answer is being written, and picks the answer up faster.
