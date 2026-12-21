@@ -2,22 +2,15 @@
 
 ## 1.2.2
 
-- Support chat: the message field no longer picks up a filled background from the app's theme (an app with `inputDecorationTheme(filled: true)` got a box inside the field; in dark mode its text could not be read).
-- New `PickAFeatureConfig.onPrimaryColor`: the text and icon color on the primary color (offer and link buttons, the user's own bubbles, the send button). Left null, the SDK picks white or black by contrast as before.
-- New `PickAFeatureConfig.buttonTextStyle`: merged over the support chat's button labels (default 15pt semi-bold).
+- New `PickAFeatureConfig.onPrimaryColor`: the text and icon color on the primary color. Left null, the SDK picks white or black by contrast as before.
+- New `PickAFeatureConfig.buttonTextStyle`: merged over button labels (default 15pt semi-bold).
 
 ## 1.2.1
 
-- Support chat shows three animated dots while an answer is being written, and picks the answer up faster.
-- Support chat can take a photo with the camera: set `PickAFeatureSupport.cameraEnabled = true` (iOS needs `NSCameraUsageDescription` in Info.plist).
+- Internal changes.
 
 ## 1.2.0
 
-- New: in-app support chat. `PickAFeatureSupport.configure()` once at startup, `PickAFeatureSupport.openChat(context)` from your own button, `PickAFeatureSupport.unreadCount` for a badge.
-- Users can send text and photos; your team answers from the dashboard or from Telegram.
-- Your team can send cards: an offer that opens your own paywall (`paywalls` + `onPaywall`), a review request (`onReview`) and a link.
-- Optional push for replies: `setPushToken()` with the device's FCM token and `handlePush()` for received and tapped notifications.
-- The chat's texts follow the app's language: 33 languages built in, `SupportStrings` to override.
 - New dependencies: `image_picker`, `url_launcher`.
 
 ## 1.1.2
